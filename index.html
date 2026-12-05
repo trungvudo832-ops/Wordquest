@@ -135,7 +135,7 @@ function home(){const n=words.length;return `<h1>Học từ vựng bằng cách 
 <button class="tile yellow" data-act="words"><b>➕</b><span>Từ của tôi</span><small>Thêm từ bạn muốn học, xóa từ đã thuộc.</small></button></div>`}
 
 function startQuiz(){if(words.length<4){notice="Cần ít nhất 4 từ để chơi trắc nghiệm.";return draw()}
- const list=shuf(words).slice(0,10).map(w=>{const dir=Math.random()<.5?"en":"vi",q=dir==="en"?w.en:w.vi,a=dir==="en"?w.vi:w.en;
+ const list=shuf(words).slice(0,SN()).map(w=>{const dir=Math.random()<.5?"en":"vi",q=dir==="en"?w.en:w.vi,a=dir==="en"?w.vi:w.en;
   const o=[...new Set(shuf(words.filter(x=>x!==w)).map(x=>dir==="en"?x.vi:x.en))].filter(t=>t!==a).slice(0,3);return {q,a,dir,en:w.en,opts:shuf([a,...o])}});
  G={list,i:0,hearts:3,score:0,gain:0,pick:null};view="quiz";streak=0;notice="";scrollTo(0,0);draw()}
 function quiz(){if(G.done)return endCard(G.hearts>0?"🏆":"💪",G.hearts>0?"Hoàn thành!":"Hết mạng rồi",`Đúng ${G.score}/${G.list.length} câu · +${G.gain} XP · Combo cao nhất ${best}`,"quiz");
@@ -148,21 +148,21 @@ function pick(k){if(G.pick!==null)return;const g=G,q=g.list[g.i],ok=q.opts[k]===
  draw();setTimeout(()=>{if(G!==g)return;if(g.hearts===0||g.i===g.list.length-1)g.done=true;else{g.i++;g.pick=null}draw()},ok?800:1400)}
 
 function startTyping(){if(!words.length){notice="Hãy thêm từ trước khi chơi.";return draw()}
- G={list:shuf(words).slice(0,10),i:0,score:0,gain:0,hint:0,state:"ask",typed:""};view="typing";streak=0;notice="";scrollTo(0,0);draw()}
-function typing(){if(G.done)return endCard("🎉","Xong rồi!",`Đúng ${G.score}/${G.list.length} từ · +${G.gain} XP`,"typing");
+ G={list:shuf(words).slice(0,SN()),i:0,score:0,gain:0,hint:0,state:"ask",typed:""};view="typing";streak=0;notice="";scrollTo(0,0);draw()}
+function typing(){if(G.done)return endCard("🎉","Xong rồi!",`Đúng lần đầu ${G.score}/${G.list.length-(G.rep?G.rep.size:0)} từ · +${G.gain} XP`,"typing");
  const w=G.list[G.i],pat=[...w.en].map((c,k)=>c===" "?"\u00a0":(k<G.hint||G.state!=="ask"?c:"_")).join(" ");
  return `<div class="bar2"><span>Từ ${G.i+1}/${G.list.length}</span><span>⭐ ${G.gain} XP</span></div><div class="prog"><i style="width:${G.i/G.list.length*100}%"></i></div>
-<div class="ui q"><p class="muted">Gõ từ tiếng Anh có nghĩa:</p><div class="qw">${esc(w.vi)}</div><p class="muted" style="margin:0 0 6px">(${PN[w.pos]||"từ"})</p><div class="pat">${esc(pat)}</div>
+<div class="ui q"><p class="muted">${G.rep&&G.rep.has(G.i)?"🔁 Ôn lại từ sai · ":""}Gõ từ tiếng Anh có nghĩa:</p><div class="qw">${esc(w.vi)}</div><p class="muted" style="margin:0 0 6px">(${PN[w.pos]||"từ"})</p><div class="pat">${esc(pat)}</div>
 <input id="ans" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Gõ đáp án rồi nhấn Enter" value="${esc(G.typed)}" ${G.state!=="ask"?"disabled":""}>
 <div class="fb ${G.state==="right"?"ok":G.state==="wrong"?"no":""}">${G.state==="right"?"Chính xác! 🎉":G.state==="wrong"?"Đáp án đúng: "+esc(w.en):""}</div>
 <div class="row" style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">${G.state==="ask"?`<button class="btn cyan" data-act="check">Kiểm tra</button><button class="btn" data-act="hint">💡 Gợi ý</button>`:`<button class="btn lime" data-act="next">Từ tiếp</button><button class="btn" data-act="say" data-t="${esc(w.en)}">🔊 Nghe</button>`}</div></div>`}
 function typedNow(){const a=document.getElementById("ans");if(a)G.typed=a.value}
 function check(){typedNow();const w=G.list[G.i];if(!G.typed.trim())return;G.ent=0;
- if(G.typed.trim().toLowerCase().replace(/\s+/g," ")===w.en.toLowerCase()){const p=Math.max(5,15-G.hint*3);addXp(p);G.gain+=p;G.score++;streak++;best=Math.max(best,streak);st.s("wq-best",best);G.state="right";burst()}else{buzz();streak=0;G.state="wrong"}draw()}
+ if(G.typed.trim().toLowerCase().replace(/\s+/g," ")===w.en.toLowerCase()){const rt=G.rep&&G.rep.has(G.i),p=rt?5:Math.max(5,15-G.hint*3);addXp(p);G.gain+=p;if(!rt)G.score++;streak++;best=Math.max(best,streak);st.s("wq-best",best);G.state="right";burst()}else{buzz();streak=0;G.state="wrong";(G.rep=G.rep||new Set()).add(G.list.push(w)-1)}draw()}
 function nextT(){G.ent=0;G.i++;G.typed="";G.hint=0;G.state="ask";if(G.i>=G.list.length)G.done=true;draw()}
 
 function startMatch(){if(words.length<4){notice="Cần ít nhất 4 từ để chơi nối thẻ.";return draw()}
- const pairs=shuf(words).slice(0,6);G={cards:shuf(pairs.flatMap((p,k)=>[{k,t:p.en},{k,t:p.vi}])),open:[],done:new Set(),moves:0,lock:false,gain:0};view="match";streak=0;notice="";scrollTo(0,0);draw()}
+ const pairs=shuf(words).slice(0,Math.min(SN(),8));G={cards:shuf(pairs.flatMap((p,k)=>[{k,t:p.en},{k,t:p.vi}])),open:[],done:new Set(),moves:0,lock:false,gain:0};view="match";streak=0;notice="";scrollTo(0,0);draw()}
 function match(){if(G.fin)return endCard("🃏","Ghép xong tất cả!",`${G.moves} lượt lật · +${G.gain} XP`,"match");
  return `<div class="bar2"><span>Lượt: ${G.moves}</span><span>Đã ghép ${G.done.size/2}/${G.cards.length/2}</span></div>
 <div class="grid">${G.cards.map((c,i)=>{const up=G.open.includes(i)||G.done.has(i);return `<button class="mc ${up?"up":""} ${G.done.has(i)?"ok":""}" data-act="flip" data-i="${i}" aria-label="${up?esc(c.t):"Thẻ úp"}">${up?esc(c.t):"?"}</button>`}).join("")}</div>`}
@@ -172,25 +172,25 @@ function flip(i){if(G.lock||G.open.includes(i)||G.done.has(i))return;G.open.push
   if(!hit)buzz();g.open=[];g.lock=false;if(g.done.size===g.cards.length){addXp(20);g.gain+=20;g.fin=true}draw()},hit?450:900)}
 
 function wordsView(){const dn=words.filter(w=>w.ok).length;return `<h2>Từ của tôi (${words.length})</h2><div class="bar2"><span>Đã thuộc ${dn}/${words.length}</span><span>${words.length?Math.round(dn/words.length*100):0}%</span></div><div class="prog"><i style="width:${words.length?dn/words.length*100:0}%"></i></div>${scopeBar()}<div class="ui"><div class="two"><input id="wen" placeholder="Từ tiếng Anh" autocomplete="off" autocapitalize="off"><input id="wvi" placeholder="Nghĩa tiếng Việt" autocomplete="off"></div>
-<button class="btn lime" data-act="add">Thêm từ</button> <input id="nu" placeholder="Tên unit mới" style="width:auto;display:inline-block;max-width:160px"> <button class="btn sm" data-act="addu">Tạo unit</button>
+<button class="btn lime" data-act="add">Thêm từ</button> <input id="nu" placeholder="Tên unit mới" style="width:auto;display:inline-block;max-width:160px"> <button class="btn sm" data-act="addu">Tạo unit</button> <button class="btn sm" data-act="autou">Tự chia unit (15 từ/unit)</button>
 <details><summary>Thêm nhiều từ cùng lúc</summary><textarea id="bulk" rows="5" placeholder="Mỗi dòng một từ, dạng: từ = nghĩa&#10;budget = ngân sách&#10;contract = hợp đồng"></textarea><button class="btn" data-act="bulk">Thêm tất cả</button></details>${note()}</div>
 <ul class="wl">${words.map((w,i)=>`<li class="wr${inScope(w)?"":" hid"}"><div class="wm"><b>${esc(w.en)}</b> <button class="pos" data-act="pos" data-i="${i}" title="Bấm để đổi loại từ">${PN[w.pos]||w.pos}</button> <span class="muted">${esc(w.vi)}</span></div><span class="wc"><select class="us" data-w="${i}">${unitOpts(w.unit)}</select><button class="ic ${w.ok?"lime":""}" data-act="ok" data-i="${i}">${w.ok?"✅ Đã thuộc":"⬜ Chưa thuộc"}</button><button class="ic" data-act="say" data-t="${esc(w.en)}" aria-label="Nghe">🔊</button><button class="ic" data-act="del" data-i="${i}" aria-label="Xóa từ">🗑️</button></span></li>`).join("")}</ul>`}
 function addOne(en,vi,u){en=en.trim();vi=vi.trim();if(!en||!vi||words.some(w=>w.en.toLowerCase()===en.toLowerCase()))return false;const w={en,vi,ok:false,unit:u!==undefined?u:(sel.u==="*"?"":sel.u)};w.pos=posOf(w);words.unshift(w);return true}
 
-function startHang(){const l=shuf(words.filter(w=>/^[a-z][a-z \-]*$/i.test(w.en))).slice(0,5);if(!l.length){notice="Cần ít nhất 1 từ tiếng Anh chỉ gồm chữ cái.";return draw()}
+function startHang(){const l=shuf(words.filter(w=>/^[a-z][a-z \-]*$/i.test(w.en))).slice(0,SN());if(!l.length){notice="Cần ít nhất 1 từ tiếng Anh chỉ gồm chữ cái.";return draw()}
  G={list:l,i:0,wrong:0,guessed:new Set(),score:0,gain:0,state:"play"};view="hang";streak=0;notice="";scrollTo(0,0);draw()}
 const hangMask=(w,show)=>[...w].map(c=>/[a-z]/i.test(c)?(show||G.guessed.has(c.toLowerCase())?c:"_"):(c===" "?"\u00a0":c)).join(" ");
-function hang(){if(G.done)return endCard("🔤","Xong rồi!",`Đoán đúng ${G.score}/${G.list.length} từ · +${G.gain} XP`,"hang");
+function hang(){if(G.done)return endCard("🔤","Xong rồi!",`Đoán đúng lần đầu ${G.score}/${G.list.length-(G.rep?G.rep.size:0)} từ · +${G.gain} XP`,"hang");
  const w=G.list[G.i],end=G.state!=="play";
  return `<div class="bar2"><span>${"❤️".repeat(6-G.wrong)+"🖤".repeat(G.wrong)}</span><span>Từ ${G.i+1}/${G.list.length}</span></div><div class="prog"><i style="width:${G.i/G.list.length*100}%"></i></div>
-<div class="ui q"><p class="muted">Đoán từ tiếng Anh có nghĩa:</p><div class="qw">${esc(w.vi)}</div><div class="pat">${esc(hangMask(w.en,end))}</div>
+<div class="ui q"><p class="muted">${G.rep&&G.rep.has(G.i)?"🔁 Ôn lại từ sai · ":""}Đoán từ tiếng Anh có nghĩa:</p><div class="qw">${esc(w.vi)}</div><div class="pat">${esc(hangMask(w.en,end))}</div>
 <div class="fb ${G.state==="won"?"ok":G.state==="lost"?"no":""}">${G.state==="won"?"Chính xác! 🎉":G.state==="lost"?"Hết lượt! Đáp án: "+esc(w.en):""}</div>
 ${end?`<button class="btn lime" data-act="hnext">Từ tiếp</button> <button class="btn" data-act="say" data-t="${esc(w.en)}">🔊 Nghe</button>`:""}</div>
 <div class="keys">${"abcdefghijklmnopqrstuvwxyz".split("").map(l=>{const u=G.guessed.has(l),hit=w.en.toLowerCase().includes(l);return `<button class="opt key ${u?(hit?"right":"wrong"):""}" data-act="letter" data-l="${l}" ${u||end?"disabled":""}>${l}</button>`}).join("")}</div>`}
 function guess(l){if(G.state!=="play"||G.guessed.has(l))return;G.guessed.add(l);const w=G.list[G.i].en.toLowerCase();
- if(w.includes(l)){if([...w].every(c=>!/[a-z]/.test(c)||G.guessed.has(c))){const p=5+(6-G.wrong)*3;addXp(p);G.gain+=p;G.score++;streak++;G.state="won";burst()}}
- else{buzz();G.wrong++;if(G.wrong>=6){G.state="lost";streak=0}}draw()}
-function nextHang(){G.i++;G.wrong=0;G.guessed=new Set();G.state="play";if(G.i>=G.list.length)G.done=true;draw()}
+ if(w.includes(l)){if([...w].every(c=>!/[a-z]/.test(c)||G.guessed.has(c))){const rt=G.rep&&G.rep.has(G.i),p=rt?5:5+(6-G.wrong)*3;addXp(p);G.gain+=p;if(!rt)G.score++;streak++;G.state="won";burst()}}
+ else{buzz();G.wrong++;if(G.wrong>=6){G.state="lost";streak=0;(G.rep=G.rep||new Set()).add(G.list.push(G.list[G.i])-1)}}draw()}
+function nextHang(){G.ent=0;G.i++;G.wrong=0;G.guessed=new Set();G.state="play";if(G.i>=G.list.length)G.done=true;draw()}
 
 function startRace(){if(words.length<2){notice="Cần ít nhất 2 từ để chơi.";return draw()}
  const g=G={end:Date.now()+30000,score:0,gain:0,combo:0,maxc:0,last:"",done:false};view="race";streak=0;notice="";scrollTo(0,0);nextCard();
@@ -212,18 +212,18 @@ const LV=[["Cơ bản (đến 450)",[["attend","tham dự"],["receipt","biên la
 ["Nâng cao (800+)",[["ambiguous","mơ hồ"],["compensate","bồi thường"],["contingency","dự phòng"],["diligent","siêng năng"],["liability","trách nhiệm pháp lý"],["prerequisite","điều kiện tiên quyết"],["stipulate","quy định rõ"],["thorough","kỹ lưỡng"],["preliminary","sơ bộ"],["jeopardize","gây nguy hại"],["expedite","xúc tiến"],["discrepancy","sự chênh lệch"]]]];
 function lib(){return `<h2>Kho từ TOEIC</h2><p class="muted">Chọn cấp độ rồi thêm vào bộ từ để luyện ở mọi trò chơi.</p>${note()}<div class="tiles">${LV.map((l,i)=>{const n=l[1].filter(w=>!words.some(x=>x.en===w[0])).length;return `<div class="ui"><h2 style="margin-top:0">${l[0]}</h2><p class="muted">${l[1].length} từ · còn ${n} từ chưa thêm</p><button class="btn lime" data-act="addlv" data-i="${i}" ${n?"":"disabled"}>${n?"Thêm vào bộ từ":"Đã thêm đủ"}</button></div>`}).join("")}</div>`}
 const sayS=t=>{try{const u=new SpeechSynthesisUtterance(t);u.lang="en-US";u.rate=.55;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}};
-function startListen(){const l=shuf(words.filter(w=>/^[a-z][a-z \-]*$/i.test(w.en))).slice(0,10);if(!l.length){notice="Cần ít nhất 1 từ tiếng Anh.";return draw()}
+function startListen(){const l=shuf(words.filter(w=>/^[a-z][a-z \-]*$/i.test(w.en))).slice(0,SN());if(!l.length){notice="Cần ít nhất 1 từ tiếng Anh.";return draw()}
  G={list:l,i:0,score:0,gain:0,state:"ask",typed:""};view="listen";streak=0;notice="";scrollTo(0,0);draw();lspeak()}
 function lspeak(){setTimeout(()=>{if(view==="listen"&&G&&!G.done){say(G.list[G.i].en);const a=document.getElementById("lans");if(a)a.focus()}},300)}
-function listen(){if(G.done)return endCard("🎧","Xong bài nghe!",`Chép đúng ${G.score}/${G.list.length} từ · +${G.gain} XP`,"listen");
+function listen(){if(G.done)return endCard("🎧","Xong bài nghe!",`Chép đúng lần đầu ${G.score}/${G.list.length-(G.rep?G.rep.size:0)} từ · +${G.gain} XP`,"listen");
  const w=G.list[G.i];
  return `<div class="bar2"><span>Từ ${G.i+1}/${G.list.length}</span><span>⭐ ${G.gain} XP</span></div><div class="prog"><i style="width:${G.i/G.list.length*100}%"></i></div>
-<div class="ui q"><p class="muted">Nghe và gõ lại từ bạn nghe được:</p><div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:12px 0"><button class="btn cyan" style="font-size:24px" data-act="say" data-t="${esc(w.en)}">🔊 Nghe</button><button class="btn" data-act="slow" data-t="${esc(w.en)}">🐢 Nghe chậm</button></div>
+<div class="ui q"><p class="muted">${G.rep&&G.rep.has(G.i)?"🔁 Ôn lại từ sai · ":""}Nghe và gõ lại từ bạn nghe được:</p><div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:12px 0"><button class="btn cyan" style="font-size:24px" data-act="say" data-t="${esc(w.en)}">🔊 Nghe</button><button class="btn" data-act="slow" data-t="${esc(w.en)}">🐢 Nghe chậm</button></div>
 <input id="lans" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Gõ từ bạn nghe được rồi nhấn Enter" value="${esc(G.typed)}" ${G.state!=="ask"?"disabled":""}>
 <div class="fb ${G.state==="right"?"ok":G.state==="wrong"?"no":""}">${G.state==="right"?"Chính xác! 🎉 "+esc(w.vi):G.state==="wrong"?"Đáp án: "+esc(w.en)+" = "+esc(w.vi):""}</div>
 ${G.state==="ask"?`<button class="btn lime" data-act="lcheck">Kiểm tra</button>`:`<button class="btn lime" data-act="lnext">Từ tiếp</button>`}</div>`}
 function lcheck(){const a=document.getElementById("lans");if(a)G.typed=a.value;if(!G.typed.trim()||G.state!=="ask")return;const w=G.list[G.i];
- if(G.typed.trim().toLowerCase().replace(/\s+/g," ")===w.en.toLowerCase()){addXp(12);G.gain+=12;G.score++;streak++;G.state="right";burst()}else{buzz();streak=0;G.state="wrong"}draw()}
+ if(G.typed.trim().toLowerCase().replace(/\s+/g," ")===w.en.toLowerCase()){const rt=G.rep&&G.rep.has(G.i);addXp(rt?5:12);G.gain+=rt?5:12;if(!rt)G.score++;streak++;G.state="right";burst()}else{buzz();streak=0;G.state="wrong";(G.rep=G.rep||new Set()).add(G.list.push(w)-1)}draw()}
 function lnext(){G.ent=0;G.i++;G.typed="";G.state="ask";if(G.i>=G.list.length)G.done=true;draw();lspeak()}
 const RD=[["Cơ bản","Dear Ms. Lee, thank you for your order. Your package will be delivered on Friday. Please check the items and keep the receipt.",[["When will the package be delivered?",["Monday","Wednesday","Friday","Sunday"],2],["What should Ms. Lee keep?",["The box","The receipt","The invoice","The card"],1]]],
 ["Trung cấp","Notice: The office will be closed on Monday for building maintenance. All employees should attend the online meeting at 10 A.M. and submit their weekly reports by Tuesday.",[["Why will the office be closed?",["A holiday","Maintenance work","A training session","A relocation"],1],["What must employees do by Tuesday?",["Attend a meeting","Submit weekly reports","Call a client","Order supplies"],1]]],
@@ -307,7 +307,8 @@ $.addEventListener("click",e=>{const b=e.target.closest("[data-act]");if(!b)retu
  if(a==="login"){const v=document.getElementById("nm").value.trim().slice(0,20);if(v){me=v;st.s("wq-name",me);sync();draw()}}
  else if(a==="rename"){me="";st.s("wq-name","");if(roomApi)roomApi.presence({name:null}).catch(()=>{});draw()}
  else if(a==="home"){view="home";G=null;notice="";draw()}
- else if(a==="shoot")startShoot();else if(a==="listen")startListen();else if(a==="rmenu"){view="rmenu";notice="";scrollTo(0,0);draw()}else if(a==="read")startRead(isNaN(i)?(G&&G.L?G.L:undefined):i);else if(a==="rdel"){cust.splice(i,1);st.s("wq-rd",cust);draw()}
+ else if(a==="shoot")startShoot();else if(a==="listen")startListen();else if(a==="autou"){const f=words.filter(w=>!w.unit).reverse();let n=units.filter(u=>/^Unit \d+$/.test(u)).length;for(let k=0;k<f.length;k+=15){n++;const u="Unit "+n;units.push(u);f.slice(k,k+15).forEach(w=>w.unit=u)}st.s("wq-units",units);saveW();draw()}
+ else if(a==="rmenu"){view="rmenu";notice="";scrollTo(0,0);draw()}else if(a==="read")startRead(isNaN(i)?(G&&G.L?G.L:undefined):i);else if(a==="rdel"){cust.splice(i,1);st.s("wq-rd",cust);draw()}
  else if(a==="radd"){const t=document.getElementById("rt").value.trim(),qs=parseQ(document.getElementById("rq").value),nm=document.getElementById("rn").value.trim().slice(0,40)||"Của tôi";
   if(!t||!qs.length){const m=document.getElementById("rmsg");m.textContent="Cần có đoạn văn và ít nhất 1 câu hỏi (mỗi câu bắt đầu bằng Q: và có từ 2 đáp án trở lên).";m.style.display="block"}
   else{cust.push([nm,t,qs]);st.s("wq-rd",cust);notice=`Đã lưu bài "${nm}" với ${qs.length} câu hỏi.`;draw()}}else if(a==="lib"){view="lib";notice="";scrollTo(0,0);draw()}else if(a==="slow")sayS(b.dataset.t);else if(a==="lcheck")lcheck();else if(a==="lnext")lnext();else if(a==="rpick")rpick(i);else if(a==="pos"){const o=Object.keys(PN),w=words[i];w.pos=o[(o.indexOf(w.pos)+1)%o.length];saveW();draw()}else if(a==="ok"){words[i].ok=!words[i].ok;saveW();draw()}else if(a==="addu"){const v=document.getElementById("nu").value.trim().slice(0,30);if(v&&!units.includes(v)){units.push(v);st.s("wq-units",units)}draw()}else if(a==="rtoggle"||a==="ptog"){G.show=!G.show;draw()}else if(a==="parts"){view="parts";notice="";scrollTo(0,0);draw()}else if(a==="part")startPart(+b.dataset.p||G.p);else if(a==="ppick")ppick(i);else if(a==="pplay")pplay();else if(a==="pnext")pnext();
@@ -336,10 +337,11 @@ const posOf=w=>{const e=w.en.trim().toLowerCase(),v=w.vi.trim().toLowerCase(),p=
  if(/^(mơ hồ|bắt buộc|sơ bộ|kỹ lưỡng|siêng năng|chưa thanh toán|xuất sắc|quan trọng|cần thiết|hiệu quả|tốt|mới|chính|đầy đủ|khẩn cấp)/.test(v))return"adj";
  return"n"};
 words.forEach(w=>{if(!w.pos)w.pos=posOf(w);if(w.ok===undefined)w.ok=false;if(w.unit===undefined)w.unit=""});saveW();
+const SN=()=>sel.n||1e9;
 const inScope=w=>(sel.u==="*"||w.unit===sel.u)&&(sel.m==="all"||!w.ok),pool=()=>{const p=words.filter(inScope);return p.length?p:words};
 const unitOpts=u=>`<option value="">Chưa có unit</option>${units.map(x=>`<option ${x===u?"selected":""}>${esc(x)}</option>`).join("")}`;
-const scopeBar=()=>`<div class="ui" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;padding:12px 18px"><b>Phạm vi ôn:</b><select id="fu" class="us"><option value="*">Tất cả unit</option>${units.map(u=>`<option ${sel.u===u?"selected":""}>${esc(u)}</option>`).join("")}</select><select id="fm" class="us"><option value="all" ${sel.m==="all"?"selected":""}>Tất cả từ</option><option value="new" ${sel.m==="new"?"selected":""}>Chỉ từ chưa thuộc</option></select><span class="muted">${words.filter(inScope).length} từ</span></div>`;
-$.addEventListener("change",e=>{const t=e.target;if(t.id==="fu"){sel.u=t.value;st.s("wq-sel",sel);draw()}else if(t.id==="fm"){sel.m=t.value;st.s("wq-sel",sel);draw()}else if(t.dataset.w!==undefined){words[+t.dataset.w].unit=t.value;saveW();draw()}});
+const scopeBar=()=>`<div class="ui" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;padding:12px 18px"><b>Phạm vi ôn:</b><select id="fu" class="us"><option value="*">Tất cả unit</option>${units.map(u=>`<option ${sel.u===u?"selected":""}>${esc(u)}</option>`).join("")}</select><select id="fm" class="us"><option value="all" ${sel.m==="all"?"selected":""}>Tất cả từ</option><option value="new" ${sel.m==="new"?"selected":""}>Chỉ từ chưa thuộc</option></select><select id="fn" class="us" title="Số từ mỗi lượt">${[[0,"Mỗi lượt: tất cả từ"],[10,"10 từ/lượt"],[20,"20 từ/lượt"],[30,"30 từ/lượt"]].map(([n,l])=>`<option value="${n}" ${(sel.n||0)===n?"selected":""}>${l}</option>`).join("")}</select><span class="muted">${words.filter(inScope).length} từ</span></div>`;
+$.addEventListener("change",e=>{const t=e.target;if(t.id==="fu"){sel.u=t.value;st.s("wq-sel",sel);draw()}else if(t.id==="fn"){sel.n=+t.value;st.s("wq-sel",sel);draw()}else if(t.id==="fm"){sel.m=t.value;st.s("wq-sel",sel);draw()}else if(t.dataset.w!==undefined){words[+t.dataset.w].unit=t.value;saveW();draw()}});
 ["startQuiz","startTyping","startMatch","startHang","startRace","startShoot","startListen"].forEach(n=>{const f=window[n];window[n]=function(){const all=words;PL=pool();words=PL;try{return f.apply(this,arguments)}finally{words=all}}});
 let ac=null;const tone=(f,t,d,ty,v)=>{try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state==="suspended")ac.resume();const o=ac.createOscillator(),g=ac.createGain(),s=ac.currentTime+t;o.type=ty;o.frequency.setValueAtTime(f,s);g.gain.setValueAtTime(v,s);g.gain.exponentialRampToValueAtTime(.001,s+d);o.connect(g);g.connect(ac.destination);o.start(s);o.stop(s+d)}catch(e){}};
 const ting=()=>{tone(1318,0,.35,"sine",.25);tone(1760,.09,.5,"sine",.2)};
@@ -347,7 +349,8 @@ const buzz=()=>{tone(150,0,.28,"sawtooth",.2);tone(110,.12,.3,"sawtooth",.2);try
  if(matchMedia("(prefers-reduced-motion:reduce)").matches)return;$.classList.remove("shk");void $.offsetWidth;$.classList.add("shk")};
 addEventListener("keydown",e=>{if(e.key!=="Enter"||!G||G.done||e.ctrlKey||e.metaKey||e.altKey)return;const t=e.target.tagName;if(t==="BUTTON"||t==="TEXTAREA"||(t==="INPUT"&&!e.target.disabled))return;
  if(view==="typing"&&G.state!=="ask"){e.preventDefault();if(G.ent){G.ent=0;nextT()}else{G.ent=1;say(G.list[G.i].en)}}
- else if(view==="listen"&&G.state!=="ask"){e.preventDefault();if(G.ent){G.ent=0;lnext()}else{G.ent=1;say(G.list[G.i].en)}}});
+ else if(view==="listen"&&G.state!=="ask"){e.preventDefault();if(G.ent){G.ent=0;lnext()}else{G.ent=1;say(G.list[G.i].en)}}
+ else if(view==="hang"&&G.state!=="play"){e.preventDefault();if(G.ent){G.ent=0;nextHang()}else{G.ent=1;say(G.list[G.i].en)}}});
 $.addEventListener("keydown",e=>{if(e.key!=="Enter")return;if(e.target.id==="ans")check();else if(e.target.id==="lans")lcheck();else if(e.target.id==="nm"){const b=document.querySelector('[data-act="login"]');if(b)b.click()}else if(e.target.id==="wvi")document.querySelector('[data-act="add"]').click()});
 addEventListener("keydown",e=>{if(/INPUT|TEXTAREA/.test(e.target.tagName)||e.ctrlKey||e.metaKey||e.altKey||!G)return;
  if(view==="hang"&&G.state==="play"&&/^[a-z]$/i.test(e.key))guess(e.key.toLowerCase());
